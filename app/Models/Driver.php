@@ -49,4 +49,12 @@ class Driver extends Model
     {
         return $this->hasMany(Transaction::class);
     }
+
+    /**
+     * Get all chat messages with admin for the Driver.
+     */
+    public function chatMessages(): HasMany
+    {
+        return $this->hasMany(ChatMessage::class);
+    }
 }

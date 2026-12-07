@@ -9,6 +9,7 @@ use App\Http\Controllers\AdminAccountController;
 use App\Http\Controllers\AdminPerformanceController;
 use App\Http\Controllers\AdminFinanceController;
 use App\Http\Controllers\AdminServiceController;
+use App\Http\Controllers\AdminChatController;
 
 Route::get('/', function () {
     return redirect()->route('dashboard');
@@ -25,6 +26,15 @@ Route::middleware('auth')->group(function () {
     Route::post('/admin/services', [AdminServiceController::class, 'store'])->name('admin.services.store');
     Route::put('/admin/services/{service}', [AdminServiceController::class, 'update'])->name('admin.services.update');
     Route::delete('/admin/services/{service}', [AdminServiceController::class, 'destroy'])->name('admin.services.destroy');
+
+    // Admin Live Chat with Drivers
+    Route::get('/admin/chat', [AdminChatController::class, 'index'])->name('admin.chat.index');
+    Route::get('/admin/chat/drivers', [AdminChatController::class, 'drivers'])->name('admin.chat.drivers');
+    Route::get('/admin/chat/unread-count', [AdminChatController::class, 'unreadCount'])->name('admin.chat.unread');
+    Route::get('/admin/chat/stream', [AdminChatController::class, 'stream'])->name('admin.chat.stream');
+    Route::get('/admin/chat/{driver}/messages', [AdminChatController::class, 'messages'])->name('admin.chat.messages');
+    Route::post('/admin/chat/{driver}/send', [AdminChatController::class, 'send'])->name('admin.chat.send');
+    Route::post('/admin/chat/{driver}/read', [AdminChatController::class, 'markRead'])->name('admin.chat.read');
     
     // Profile Edit
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');

@@ -101,6 +101,17 @@
                         </svg>
                         Services
                     </a>
+
+                    <a href="{{ route('admin.chat.index') }}" 
+                       class="flex items-center justify-between px-4 py-3 rounded-xl text-sm font-bold transition duration-150 {{ request()->routeIs('admin.chat.*') ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-600/20' : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/50' }}">
+                        <span class="flex items-center gap-3">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M8.625 12a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0H8.25m4.125 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0H12m4.125 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0h-.375M21 12c0 4.556-4.03 8.25-9 8.25a9.764 9.764 0 01-2.555-.337A5.972 5.972 0 015.41 20.97a5.969 5.969 0 01-.474-.065 4.48 4.48 0 00.978-2.025c.09-.457-.133-.901-.467-1.226C3.93 16.178 3 14.189 3 12c0-4.556 4.03-8.25 9-8.25s9 3.694 9 8.25z" />
+                            </svg>
+                            Live Chat
+                        </span>
+                        <span id="sidebar-chat-unread" class="hidden px-2 py-0.5 text-[10px] font-extrabold rounded-full bg-rose-500 text-white">0</span>
+                    </a>
                 </nav>
             </div>
 
@@ -208,6 +219,28 @@
                     }
                 }
             });
+
+            // Poll global unread chat count for sidebar badge
+            (function() {
+                const badge = document.getElementById('sidebar-chat-unread');
+                if (!badge) return;
+                async function refreshUnreadBadge() {
+                    try {
+                        const res = await fetch("{{ route('admin.chat.unread') }}", { headers: { 'Accept': 'application/json' } });
+                        if (!res.ok) return;
+                        const data = await res.json();
+                        const count = data.unread_count || 0;
+                        if (count > 0) {
+                            badge.textContent = count > 99 ? '99+' : count;
+                            badge.classList.remove('hidden');
+                        } else {
+                            badge.classList.add('hidden');
+                        }
+                    } catch (e) {}
+                }
+                refreshUnreadBadge();
+                setInterval(refreshUnreadBadge, 15000);
+            })();
         </script>
     </body>
 </html>
