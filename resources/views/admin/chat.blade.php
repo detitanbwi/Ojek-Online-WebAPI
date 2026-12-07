@@ -90,7 +90,7 @@
 
     <script>
         (function () {
-            const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
+            const getCsrfToken = () => document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
             const initialDrivers = @json($drivers);
             let drivers = Array.isArray(initialDrivers) ? initialDrivers : [];
             let selectedDriverId = @json($selectedDriverId);
@@ -284,7 +284,7 @@
                         headers: {
                             'Content-Type': 'application/json',
                             'Accept': 'application/json',
-                            'X-CSRF-TOKEN': csrfToken,
+                            'X-CSRF-TOKEN': getCsrfToken(),
                         },
                         body: JSON.stringify({ message: text }),
                     });
@@ -338,7 +338,7 @@
                             if (msg.sender_type === 'driver') {
                                 fetch(`/admin/chat/${selectedDriverId}/read`, {
                                     method: 'POST',
-                                    headers: { 'X-CSRF-TOKEN': csrfToken, 'Accept': 'application/json' },
+                                    headers: { 'X-CSRF-TOKEN': getCsrfToken(), 'Accept': 'application/json' },
                                 });
                             }
                         } else {

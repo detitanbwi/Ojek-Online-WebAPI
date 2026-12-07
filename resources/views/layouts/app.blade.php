@@ -241,6 +241,27 @@
                 refreshUnreadBadge();
                 setInterval(refreshUnreadBadge, 15000);
             })();
+
+            // Auto-refresh CSRF token when tab becomes visible or periodically to prevent 419
+            (function() {
+                async function refreshCsrfToken() {
+                    try {
+                        const res = await fetch("{{ route('csrf.token') }}", { headers: { 'Accept': 'application/json' } });
+                        if (!res.ok) return;
+                        const data = await res.json();
+                        if (!data.token) return;
+                        const meta = document.querySelector('meta[name="csrf-token"]');
+                        if (meta) meta.setAttribute('content', data.token);
+                        document.querySelectorAll('input[name="_token"]').forEach(el => {
+                            el.value = data.token;
+                        });
+                    } catch (e) {}
+                }
+                document.addEventListener('visibilitychange', () => {
+                    if (document.visibilityState === 'visible') refreshCsrfToken();
+                });
+                setInterval(refreshCsrfToken, 15 * 60 * 1000);
+            })();
         </script>
     </body>
 </html>
