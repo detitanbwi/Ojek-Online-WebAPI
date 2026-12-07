@@ -110,7 +110,7 @@
                             </svg>
                             Live Chat
                         </span>
-                        <span id="sidebar-chat-unread" class="hidden px-2 py-0.5 text-[10px] font-extrabold rounded-full bg-rose-500 text-white">0</span>
+                        <span id="sidebar-chat-unread" class="hidden px-2 py-0.5 text-[10px] font-extrabold rounded-full bg-rose-500 text-white" style="background:#f43f5e;color:#fff;padding:2px 7px;border-radius:9999px;font-size:10px;font-weight:800;line-height:1.2;">0</span>
                     </a>
                 </nav>
             </div>

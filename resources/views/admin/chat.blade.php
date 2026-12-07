@@ -1,86 +1,487 @@
 <x-app-layout>
     <x-slot name="header">
-        <div class="flex items-center justify-between w-full">
-            <div class="flex items-center gap-3">
-                <h2 class="font-extrabold text-xl bg-gradient-to-r from-indigo-500 to-emerald-500 dark:from-indigo-400 dark:to-emerald-400 bg-clip-text text-transparent tracking-tight">
-                    {{ __('Live Chat Driver') }}
-                </h2>
-                <span id="sse-status-badge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
-                    <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
-                    Connecting...
-                </span>
-            </div>
+        <div class="flex items-center gap-3">
+            <h2 class="font-extrabold text-xl bg-gradient-to-r from-indigo-500 to-pink-500 dark:from-indigo-400 dark:to-pink-400 bg-clip-text text-transparent tracking-tight">
+                {{ __('Live Chat Driver') }}
+            </h2>
+            <span id="sse-status-badge" class="wj-sse-badge wj-sse-connecting">
+                <span class="wj-sse-dot"></span>
+                <span id="sse-status-text">Connecting...</span>
+            </span>
         </div>
     </x-slot>
 
-    <div class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/60 dark:border-slate-800 overflow-hidden shadow-sm flex flex-col lg:flex-row" style="height: calc(100vh - 140px); min-height: 520px;">
+    <style>
+        .wj-chat-shell {
+            display: grid;
+            grid-template-columns: 330px minmax(0, 1fr);
+            height: calc(100vh - 136px);
+            min-height: 500px;
+            background: #ffffff;
+            border: 1px solid rgba(226, 232, 240, 0.8);
+            border-radius: 1.5rem;
+            overflow: hidden;
+            box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.05);
+        }
+        .dark .wj-chat-shell {
+            background: #0f172a;
+            border-color: #1e293b;
+            box-shadow: 0 4px 24px -2px rgba(0, 0, 0, 0.35);
+        }
+        @media (max-width: 960px) {
+            .wj-chat-shell {
+                grid-template-columns: 1fr;
+                grid-template-rows: 230px minmax(0, 1fr);
+                height: calc(100vh - 120px);
+            }
+        }
+
+        /* Status badge in header */
+        .wj-sse-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 10px;
+            border-radius: 9999px;
+            font-size: 11px;
+            font-weight: 700;
+            line-height: 1;
+        }
+        .wj-sse-live {
+            background: rgba(16, 185, 129, 0.12);
+            color: #059669;
+            border: 1px solid rgba(16, 185, 129, 0.28);
+        }
+        .dark .wj-sse-live {
+            background: rgba(16, 185, 129, 0.16);
+            color: #34d399;
+            border-color: rgba(16, 185, 129, 0.3);
+        }
+        .wj-sse-connecting {
+            background: rgba(245, 158, 11, 0.12);
+            color: #d97706;
+            border: 1px solid rgba(245, 158, 11, 0.28);
+        }
+        .dark .wj-sse-connecting {
+            background: rgba(245, 158, 11, 0.16);
+            color: #fbbf24;
+            border-color: rgba(245, 158, 11, 0.3);
+        }
+        .wj-sse-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 9999px;
+            background: currentColor;
+        }
+
+        /* Left Sidebar */
+        .wj-chat-sidebar {
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+            border-right: 1px solid rgba(226, 232, 240, 0.8);
+            background: #ffffff;
+        }
+        .dark .wj-chat-sidebar {
+            border-right-color: #1e293b;
+            background: #0f172a;
+        }
+        @media (max-width: 960px) {
+            .wj-chat-sidebar {
+                border-right: none;
+                border-bottom: 1px solid rgba(226, 232, 240, 0.8);
+            }
+            .dark .wj-chat-sidebar {
+                border-bottom-color: #1e293b;
+            }
+        }
+
+        .wj-search-wrap {
+            padding: 16px;
+            border-bottom: 1px solid rgba(226, 232, 240, 0.7);
+            flex-shrink: 0;
+        }
+        .dark .wj-search-wrap {
+            border-bottom-color: #1e293b;
+        }
+        .wj-search-box {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 0 14px;
+            height: 42px;
+            border-radius: 12px;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            transition: border-color 0.15s, box-shadow 0.15s;
+        }
+        .wj-search-box:focus-within {
+            border-color: #6366f1;
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15);
+        }
+        .dark .wj-search-box {
+            background: rgba(30, 41, 59, 0.7);
+            border-color: #334155;
+        }
+        .wj-search-input {
+            flex: 1;
+            min-width: 0;
+            border: none !important;
+            background: transparent !important;
+            padding: 0 !important;
+            font-size: 13.5px;
+            color: #1e293b;
+            outline: none !important;
+            box-shadow: none !important;
+        }
+        .dark .wj-search-input {
+            color: #f1f5f9;
+        }
+        .wj-search-input::placeholder {
+            color: #94a3b8;
+        }
+
+        .wj-driver-list {
+            flex: 1 1 0%;
+            min-height: 0;
+            overflow-y: auto;
+        }
+        .wj-driver-item {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 13px 16px;
+            text-align: left;
+            background: transparent;
+            border: none;
+            border-bottom: 1px solid rgba(241, 245, 249, 0.9);
+            border-left: 3px solid transparent;
+            cursor: pointer;
+            transition: background-color 0.15s;
+        }
+        .dark .wj-driver-item {
+            border-bottom-color: rgba(30, 41, 59, 0.7);
+        }
+        .wj-driver-item:hover {
+            background: #f8fafc;
+        }
+        .dark .wj-driver-item:hover {
+            background: rgba(30, 41, 59, 0.45);
+        }
+        .wj-driver-item.is-active {
+            background: rgba(79, 70, 229, 0.07);
+            border-left-color: #4f46e5;
+        }
+        .dark .wj-driver-item.is-active {
+            background: rgba(79, 70, 229, 0.18);
+            border-left-color: #6366f1;
+        }
+
+        /* Avatar + online dot */
+        .wj-avatar-wrap {
+            position: relative;
+            width: 42px;
+            height: 42px;
+            flex-shrink: 0;
+        }
+        .wj-avatar {
+            width: 42px;
+            height: 42px;
+            border-radius: 9999px;
+            background: linear-gradient(135deg, #e0e7ff, #c7d2fe);
+            color: #4338ca;
+            font-weight: 800;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .dark .wj-avatar {
+            background: linear-gradient(135deg, #312e81, #1e1b4b);
+            color: #c7d2fe;
+        }
+        .wj-online-dot {
+            position: absolute;
+            right: 0;
+            bottom: 0;
+            width: 12px;
+            height: 12px;
+            border-radius: 9999px;
+            border: 2px solid #ffffff;
+        }
+        .dark .wj-online-dot {
+            border-color: #0f172a;
+        }
+        .wj-dot-online {
+            background: #10b981;
+        }
+        .wj-dot-offline {
+            background: #94a3b8;
+        }
+
+        .wj-unread-pill {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 20px;
+            height: 20px;
+            padding: 0 6px;
+            border-radius: 9999px;
+            background: #f43f5e;
+            color: #ffffff;
+            font-size: 10px;
+            font-weight: 800;
+            flex-shrink: 0;
+        }
+
+        /* Right Conversation Panel */
+        .wj-chat-panel {
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+            min-height: 0;
+            height: 100%;
+            background: #f8fafc;
+        }
+        .dark .wj-chat-panel {
+            background: #020617;
+        }
+
+        .wj-chat-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 14px 22px;
+            background: #ffffff;
+            border-bottom: 1px solid rgba(226, 232, 240, 0.8);
+            flex-shrink: 0;
+        }
+        .dark .wj-chat-header {
+            background: #0f172a;
+            border-bottom-color: #1e293b;
+        }
+
+        .wj-status-chip {
+            display: inline-flex;
+            align-items: center;
+            padding: 2px 8px;
+            border-radius: 9999px;
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: 0.03em;
+        }
+        .wj-chip-online {
+            background: rgba(16, 185, 129, 0.14);
+            color: #059669;
+        }
+        .dark .wj-chip-online {
+            background: rgba(16, 185, 129, 0.2);
+            color: #34d399;
+        }
+        .wj-chip-offline {
+            background: #e2e8f0;
+            color: #475569;
+        }
+        .dark .wj-chip-offline {
+            background: #1e293b;
+            color: #94a3b8;
+        }
+
+        /* Scrollable Messages */
+        .wj-messages-area {
+            flex: 1 1 0%;
+            min-height: 0;
+            overflow-y: auto;
+            padding: 20px 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .wj-empty-state {
+            margin: auto;
+            text-align: center;
+            color: #94a3b8;
+            padding: 24px;
+        }
+        .wj-msg-row {
+            display: flex;
+            width: 100%;
+        }
+        .wj-msg-row.is-admin {
+            justify-content: flex-end;
+        }
+        .wj-msg-row.is-driver {
+            justify-content: flex-start;
+        }
+        .wj-msg-bubble {
+            max-width: 72%;
+            padding: 10px 15px;
+            border-radius: 16px;
+            font-size: 13.5px;
+            line-height: 1.45;
+            word-break: break-word;
+            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+        }
+        .wj-msg-row.is-admin .wj-msg-bubble {
+            background: #4f46e5;
+            color: #ffffff;
+            border-bottom-right-radius: 4px;
+        }
+        .wj-msg-row.is-driver .wj-msg-bubble {
+            background: #ffffff;
+            color: #1e293b;
+            border: 1px solid #e2e8f0;
+            border-bottom-left-radius: 4px;
+        }
+        .dark .wj-msg-row.is-driver .wj-msg-bubble {
+            background: #1e293b;
+            color: #f1f5f9;
+            border-color: #334155;
+        }
+        .wj-msg-time {
+            font-size: 10px;
+            margin-top: 4px;
+            text-align: right;
+            opacity: 0.75;
+        }
+
+        /* Bottom Input Form */
+        .wj-chat-form {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 14px 20px;
+            background: #ffffff;
+            border-top: 1px solid rgba(226, 232, 240, 0.8);
+            flex-shrink: 0;
+        }
+        .dark .wj-chat-form {
+            background: #0f172a;
+            border-top-color: #1e293b;
+        }
+        .wj-chat-input {
+            flex: 1;
+            min-width: 0;
+            height: 44px;
+            padding: 0 16px !important;
+            border-radius: 14px !important;
+            border: 1px solid #e2e8f0 !important;
+            background: #f8fafc !important;
+            color: #0f172a;
+            font-size: 13.5px;
+            outline: none !important;
+            transition: border-color 0.15s, box-shadow 0.15s;
+        }
+        .wj-chat-input:focus {
+            border-color: #6366f1 !important;
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15) !important;
+        }
+        .dark .wj-chat-input {
+            background: #1e293b !important;
+            border-color: #334155 !important;
+            color: #f1f5f9;
+        }
+        .wj-chat-input:disabled {
+            opacity: 0.55;
+            cursor: not-allowed;
+        }
+        .wj-send-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            height: 44px;
+            padding: 0 20px;
+            border-radius: 14px;
+            border: none;
+            background: #4f46e5;
+            color: #ffffff;
+            font-size: 13.5px;
+            font-weight: 700;
+            cursor: pointer;
+            flex-shrink: 0;
+            box-shadow: 0 4px 12px rgba(79, 70, 229, 0.25);
+            transition: background-color 0.15s, opacity 0.15s;
+        }
+        .wj-send-btn:hover:not(:disabled) {
+            background: #4338ca;
+        }
+        .wj-send-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+    </style>
+
+    <div class="wj-chat-shell">
         <!-- Left Sidebar: Driver List -->
-        <div class="w-full lg:w-80 xl:w-96 border-b lg:border-b-0 lg:border-r border-slate-200/60 dark:border-slate-800 flex flex-col shrink-0 h-64 lg:h-full">
-            <div class="p-4 border-b border-slate-200/60 dark:border-slate-800">
-                <div class="relative">
+        <div class="wj-chat-sidebar">
+            <div class="wj-search-wrap">
+                <div class="wj-search-box">
+                    <svg style="width: 16px; height: 16px; flex-shrink: 0;" class="text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
+                    </svg>
                     <input
                         id="driver-search"
                         type="text"
                         placeholder="Cari nama atau nomor driver..."
-                        class="w-full pl-9 pr-4 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                        class="wj-search-input"
                     >
-                    <svg class="w-4 h-4 text-slate-400 absolute left-3 top-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
-                    </svg>
                 </div>
             </div>
 
-            <div id="driver-list" class="flex-1 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800/70">
+            <div id="driver-list" class="wj-driver-list">
                 <!-- Populated by JS -->
             </div>
         </div>
 
         <!-- Right Panel: Active Chat Window -->
-        <div class="flex-1 flex flex-col min-w-0 h-full bg-slate-50/50 dark:bg-slate-950/40">
+        <div class="wj-chat-panel">
             <!-- Chat Header -->
-            <div id="chat-header" class="px-6 py-4 bg-white dark:bg-slate-900 border-b border-slate-200/60 dark:border-slate-800 flex items-center justify-between shrink-0">
-                <div class="flex items-center gap-3 min-w-0">
-                    <div id="chat-driver-avatar" class="w-10 h-10 rounded-full bg-indigo-100 dark:bg-indigo-900/50 text-indigo-600 dark:text-indigo-300 font-extrabold flex items-center justify-center text-sm shrink-0">
-                        ?
+            <div id="chat-header" class="wj-chat-header">
+                <div style="display: flex; align-items: center; gap: 12px; min-width: 0;">
+                    <div class="wj-avatar-wrap">
+                        <div id="chat-driver-avatar" class="wj-avatar">?</div>
+                        <span id="chat-driver-dot" class="wj-online-dot wj-dot-offline hidden"></span>
                     </div>
-                    <div class="min-w-0">
-                        <div class="flex items-center gap-2">
-                            <h3 id="chat-driver-name" class="font-bold text-slate-800 dark:text-slate-100 truncate">Pilih Driver</h3>
-                            <span id="chat-driver-status" class="hidden text-[10px] font-bold px-2 py-0.5 rounded-full"></span>
+                    <div style="min-width: 0;">
+                        <div style="display: flex; align-items: center; gap: 8px;">
+                            <h3 id="chat-driver-name" class="font-bold text-slate-800 dark:text-slate-100 truncate" style="font-size: 15px;">Pilih Driver</h3>
+                            <span id="chat-driver-status" class="hidden wj-status-chip"></span>
                         </div>
-                        <p id="chat-driver-meta" class="text-xs text-slate-500 dark:text-slate-400 truncate">Pilih driver dari daftar di sebelah kiri untuk memulai chat.</p>
+                        <p id="chat-driver-meta" class="text-xs text-slate-500 dark:text-slate-400 truncate" style="margin-top: 2px;">Pilih driver dari daftar di sebelah kiri untuk memulai chat.</p>
                     </div>
                 </div>
             </div>
 
             <!-- Messages Area -->
-            <div id="chat-messages" class="flex-1 overflow-y-auto p-6 space-y-3">
-                <div id="chat-empty-state" class="h-full flex flex-col items-center justify-center text-center text-slate-400 dark:text-slate-500">
-                    <svg class="w-12 h-12 mb-3 opacity-50" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+            <div id="chat-messages" class="wj-messages-area">
+                <div id="chat-empty-state" class="wj-empty-state">
+                    <svg style="width: 44px; height: 44px; margin: 0 auto 10px; opacity: 0.45;" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M8.625 12a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0H8.25m4.125 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0H12m4.125 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0h-.375M21 12c0 4.556-4.03 8.25-9 8.25a9.764 9.764 0 01-2.555-.337A5.972 5.972 0 015.41 20.97a5.969 5.969 0 01-.474-.065 4.48 4.48 0 00.978-2.025c.09-.457-.133-.901-.467-1.226C3.93 16.178 3 14.189 3 12c0-4.556 4.03-8.25 9-8.25s9 3.694 9 8.25z" />
                     </svg>
-                    <p class="text-sm font-semibold">Belum ada percakapan dipilih</p>
+                    <p style="font-size: 13px; font-weight: 600;">Belum ada percakapan dipilih</p>
                 </div>
             </div>
 
             <!-- Input Area -->
-            <form id="chat-form" class="p-4 bg-white dark:bg-slate-900 border-t border-slate-200/60 dark:border-slate-800 flex items-center gap-3 shrink-0">
+            <form id="chat-form" class="wj-chat-form">
                 <input
                     id="chat-input"
                     type="text"
                     autocomplete="off"
                     placeholder="Ketik pesan untuk driver..."
                     disabled
-                    class="flex-1 px-4 py-3 text-sm rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 disabled:opacity-50"
+                    class="wj-chat-input"
                 >
                 <button
                     id="chat-send-btn"
                     type="submit"
                     disabled
-                    class="px-5 py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-bold shadow-lg shadow-indigo-600/20 transition flex items-center gap-2"
+                    class="wj-send-btn"
                 >
                     <span>Kirim</span>
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <svg style="width: 16px; height: 16px;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M6 12 3.269 3.125A59.769 59.769 0 0 1 21.485 12 59.768 59.768 0 0 1 3.27 20.875L5.999 12Zm0 0h7.5" />
                     </svg>
                 </button>
@@ -106,8 +507,10 @@
             const chatInput = document.getElementById('chat-input');
             const chatSendBtn = document.getElementById('chat-send-btn');
             const sseBadge = document.getElementById('sse-status-badge');
+            const sseText = document.getElementById('sse-status-text');
 
             const driverAvatarEl = document.getElementById('chat-driver-avatar');
+            const driverDotEl = document.getElementById('chat-driver-dot');
             const driverNameEl = document.getElementById('chat-driver-name');
             const driverStatusEl = document.getElementById('chat-driver-status');
             const driverMetaEl = document.getElementById('chat-driver-meta');
@@ -130,11 +533,11 @@
 
             function setSseStatus(state) {
                 if (state === 'connected') {
-                    sseBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800';
-                    sseBadge.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> Live';
+                    sseBadge.className = 'wj-sse-badge wj-sse-live';
+                    sseText.textContent = 'Live';
                 } else {
-                    sseBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-200 dark:border-amber-800';
-                    sseBadge.innerHTML = '<span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span> Reconnecting...';
+                    sseBadge.className = 'wj-sse-badge wj-sse-connecting';
+                    sseText.textContent = 'Reconnecting...';
                 }
             }
 
@@ -148,36 +551,33 @@
                 });
 
                 if (filtered.length === 0) {
-                    driverListEl.innerHTML = '<div class="p-6 text-center text-xs text-slate-400">Tidak ada driver ditemukan.</div>';
+                    driverListEl.innerHTML = '<div style="padding: 28px 16px; text-align: center; font-size: 12.5px; color: #94a3b8;">Tidak ada driver ditemukan.</div>';
                     return;
                 }
 
                 driverListEl.innerHTML = filtered.map(d => {
                     const isSelected = d.id === selectedDriverId;
-                    const initials = (d.name || 'D').substring(0, 1).toUpperCase();
-                    const onlineDot = d.status_online ? 'bg-emerald-500' : 'bg-slate-400';
+                    const initials = (d.name || 'D').trim().substring(0, 1).toUpperCase();
+                    const dotClass = d.status_online ? 'wj-dot-online' : 'wj-dot-offline';
                     const preview = d.last_message
                         ? (d.last_sender_type === 'admin' ? 'Anda: ' : '') + d.last_message
                         : 'Belum ada pesan';
                     const unreadBadge = d.unread_count > 0
-                        ? `<span class="px-2 py-0.5 text-[10px] font-extrabold rounded-full bg-rose-500 text-white shrink-0">${d.unread_count}</span>`
+                        ? `<span class="wj-unread-pill">${d.unread_count > 99 ? '99+' : d.unread_count}</span>`
                         : '';
 
                     return `
-                        <button type="button" data-driver-id="${d.id}"
-                            class="driver-item w-full text-left px-4 py-3.5 flex items-center gap-3 transition ${isSelected ? 'bg-indigo-50 dark:bg-indigo-950/40 border-l-4 border-indigo-600' : 'hover:bg-slate-50 dark:hover:bg-slate-800/40'}">
-                            <div class="relative shrink-0">
-                                <div class="w-10 h-10 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold flex items-center justify-center text-sm">
-                                    ${escapeHtml(initials)}
-                                </div>
-                                <span class="absolute bottom-0 right-0 w-3 h-3 rounded-full ${onlineDot} ring-2 ring-white dark:ring-slate-900"></span>
+                        <button type="button" data-driver-id="${d.id}" class="wj-driver-item ${isSelected ? 'is-active' : ''}">
+                            <div class="wj-avatar-wrap">
+                                <div class="wj-avatar">${escapeHtml(initials)}</div>
+                                <span class="wj-online-dot ${dotClass}"></span>
                             </div>
-                            <div class="min-w-0 flex-1">
-                                <div class="flex items-center justify-between gap-2">
+                            <div style="min-width: 0; flex: 1;">
+                                <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
                                     <span class="font-bold text-sm text-slate-800 dark:text-slate-100 truncate">${escapeHtml(d.name)}</span>
-                                    <span class="text-[10px] text-slate-400 shrink-0">${formatTime(d.last_message_at)}</span>
+                                    <span style="font-size: 10.5px; color: #94a3b8; flex-shrink: 0;">${formatTime(d.last_message_at)}</span>
                                 </div>
-                                <div class="flex items-center justify-between gap-2 mt-0.5">
+                                <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 3px;">
                                     <span class="text-xs text-slate-500 dark:text-slate-400 truncate">${escapeHtml(preview)}</span>
                                     ${unreadBadge}
                                 </div>
@@ -186,7 +586,7 @@
                     `;
                 }).join('');
 
-                driverListEl.querySelectorAll('.driver-item').forEach(btn => {
+                driverListEl.querySelectorAll('.wj-driver-item').forEach(btn => {
                     btn.addEventListener('click', () => {
                         const id = parseInt(btn.getAttribute('data-driver-id'), 10);
                         selectDriver(id);
@@ -203,18 +603,12 @@
 
                 const isAdmin = msg.sender_type === 'admin';
                 const wrapper = document.createElement('div');
-                wrapper.className = `flex ${isAdmin ? 'justify-end' : 'justify-start'}`;
-
-                const bubbleClass = isAdmin
-                    ? 'bg-indigo-600 text-white rounded-2xl rounded-br-sm shadow-sm'
-                    : 'bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 border border-slate-200/70 dark:border-slate-700 rounded-2xl rounded-bl-sm shadow-sm';
-
-                const timeClass = isAdmin ? 'text-indigo-200' : 'text-slate-400';
+                wrapper.className = `wj-msg-row ${isAdmin ? 'is-admin' : 'is-driver'}`;
 
                 wrapper.innerHTML = `
-                    <div class="max-w-[75%] px-4 py-2.5 ${bubbleClass}">
-                        <p class="text-sm whitespace-pre-wrap break-words">${escapeHtml(msg.message)}</p>
-                        <div class="text-[10px] mt-1 text-right ${timeClass}">${formatTime(msg.created_at)}</div>
+                    <div class="wj-msg-bubble">
+                        <div style="white-space: pre-wrap;">${escapeHtml(msg.message)}</div>
+                        <div class="wj-msg-time">${formatTime(msg.created_at)}</div>
                     </div>
                 `;
 
@@ -225,11 +619,10 @@
             async function selectDriver(driverId) {
                 selectedDriverId = driverId;
                 renderedMessageIds.clear();
-                chatMessagesEl.innerHTML = '<div class="p-6 text-center text-xs text-slate-400">Memuat percakapan...</div>';
+                chatMessagesEl.innerHTML = '<div class="wj-empty-state"><p style="font-size: 12.5px;">Memuat percakapan...</p></div>';
                 chatInput.disabled = false;
                 chatSendBtn.disabled = false;
 
-                // Clear unread locally
                 const dObj = drivers.find(d => d.id === driverId);
                 if (dObj) dObj.unread_count = 0;
                 renderDrivers();
@@ -242,21 +635,33 @@
                     if (!data.success) return;
 
                     const drv = data.driver;
-                    driverAvatarEl.textContent = (drv.name || 'D').substring(0, 1).toUpperCase();
+                    driverAvatarEl.textContent = (drv.name || 'D').trim().substring(0, 1).toUpperCase();
                     driverNameEl.textContent = drv.name;
                     driverMetaEl.textContent = `${drv.phone || '-'} • ${(drv.vehicle_type || 'motor').toUpperCase()}`;
+
+                    driverDotEl.classList.remove('hidden', 'wj-dot-online', 'wj-dot-offline');
+                    driverDotEl.classList.add(drv.status_online ? 'wj-dot-online' : 'wj-dot-offline');
+
                     driverStatusEl.classList.remove('hidden');
                     if (drv.status_online) {
-                        driverStatusEl.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300';
+                        driverStatusEl.className = 'wj-status-chip wj-chip-online';
                         driverStatusEl.textContent = 'ONLINE';
                     } else {
-                        driverStatusEl.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-200 text-slate-600 dark:bg-slate-800 dark:text-slate-400';
+                        driverStatusEl.className = 'wj-status-chip wj-chip-offline';
                         driverStatusEl.textContent = 'OFFLINE';
                     }
 
                     chatMessagesEl.innerHTML = '';
                     if (data.messages.length === 0) {
-                        chatMessagesEl.innerHTML = '<div id="chat-empty-state" class="h-full flex items-center justify-center text-xs text-slate-400">Belum ada pesan. Mulai percakapan dengan driver ini!</div>';
+                        chatMessagesEl.innerHTML = `
+                            <div id="chat-empty-state" class="wj-empty-state">
+                                <svg style="width: 42px; height: 42px; margin: 0 auto 10px; opacity: 0.45;" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M7.5 8.25h9m-9 3H12m-9.75 1.51c0 1.6 1.123 2.994 2.707 3.227 1.129.166 2.27.293 3.423.379.35.026.67.21.865.501L12 21l2.755-4.133a1.14 1.14 0 0 1 .865-.501 48.172 48.172 0 0 0 3.423-.379c1.584-.233 2.707-1.626 2.707-3.228V6.741c0-1.602-1.123-2.995-2.707-3.228A48.394 48.394 0 0 0 12 3c-2.392 0-4.744.175-7.043.513C3.373 3.746 2.25 5.14 2.25 6.741v6.018Z" />
+                                </svg>
+                                <p style="font-size: 13px; font-weight: 600;">Belum ada pesan</p>
+                                <p style="font-size: 12px; margin-top: 3px;">Ketik pesan di bawah untuk memulai percakapan dengan ${escapeHtml(drv.name)}.</p>
+                            </div>
+                        `;
                     } else {
                         data.messages.forEach(m => {
                             lastGlobalMessageId = Math.max(lastGlobalMessageId, m.id);
